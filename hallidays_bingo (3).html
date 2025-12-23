@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Halliday's Bingo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+            animation: rainbow 3s linear infinite;
+        }
+
+        @keyframes rainbow {
+            0% { color: #ff6b6b; }
+            25% { color: #ffd93d; }
+            50% { color: #6bcf7f; }
+            75% { color: #4ecdc4; }
+            100% { color: #ff6b6b; }
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .active-mode {
+            background: linear-gradient(135deg, #6bcf7f 0%, #3ba55d 100%);
+        }
+
+        .timer-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timer-control input {
+            width: 80px;
+            padding: 10px;
+            font-size: 1em;
+            border: none;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .number-display {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            min-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .current-number {
+            font-size: 8em;
+            color: #667eea;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.1);
+            animation: pop 0.5s ease;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .number-name {
+            font-size: 2em;
+            color: #764ba2;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .waiting-message {
+            font-size: 2em;
+            color: #666;
+        }
+
+        .called-numbers {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .called-numbers h2 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            gap: 10px;
+        }
+
+        .number-chip {
+            background: rgba(255, 255, 255, 0.9);
+            color: #667eea;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .stats {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+
+        .countdown {
+            font-size: 1.2em;
+            margin-top: 10px;
+            color: #ffd93d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎉 Halliday's Bingo! 🎉</h1>
+    </div>
+
+    <div class="controls">
+        <div class="mode-toggle">
+            <button id="autoBtn" class="active-mode">Auto Mode</button>
+            <button id="manualBtn">Manual Mode</button>
+        </div>
+        
+        <div class="timer-control" id="timerControl">
+            <label>Interval:</label>
+            <input type="number" id="intervalInput" value="5" min="1" max="30">
+            <span>seconds</span>
+        </div>
+
+        <button id="voiceBtn" class="active-mode">🔊 Voice On</button>
+        <button id="startBtn">Start Game</button>
+        <button id="resetBtn">Reset Game</button>
+    </div>
+
+    <div class="number-display">
+        <div id="numberContent">
+            <div class="waiting-message">Press Start to Begin!</div>
+        </div>
+        <div id="countdown" class="countdown"></div>
+    </div>
+
+    <div class="called-numbers">
+        <h2>Called Numbers</h2>
+        <div class="stats">
+            <span id="calledCount">0</span> / 90 numbers called
+        </div>
+        <div class="numbers-grid" id="numbersGrid"></div>
+    </div>
+
+    <script>
+        const bingoNames = {
+  1: "Number one, super fun!",
+  2: "Number two, kangaroo!",
+  3: "Number three, buzzy bee!",
+  4: "Number four, dinosaur roar!",
+  5: "Number five, high-five!",
+  6: "Number six, silly tricks!",
+  7: "Number seven, jump to heaven!",
+  8: "Number eight, dance and skate!",
+  9: "Number nine, monster time!",
+  10: "Number ten, shout again!",
+
+  11: "Number eleven, crunchy leaven!",
+  12: "Number twelve, elf on a shelf!",
+  13: "Number thirteen, spooky scene!",
+  14: "Number fourteen, trampoline!",
+  15: "Number fifteen, dancing queen!",
+  16: "Number sixteen, jellybean!",
+  17: "Number seventeen, magazine!",
+  18: "Number eighteen, ice cream dream!",
+  19: "Number nineteen, trampoline!",
+  20: "Number twenty, wiggle plenty!",
+
+  21: "Number twenty-one, race and run!",
+  22: "Number twenty-two, peekaboo!",
+  23: "Number twenty-three, tickle me!",
+  24: "Number twenty-four, knock the door!",
+  25: "Number twenty-five, jump and jive!",
+  26: "Number twenty-six, magic tricks!",
+  27: "Number twenty-seven, silly heaven!",
+  28: "Number twenty-eight, roller skate!",
+  29: "Number twenty-nine, silly slime!",
+  30: "Number thirty, flirty birdy!",
+
+  31: "Number thirty-one, party fun!",
+  32: "Number thirty-two, shoearoo!",
+  33: "Number thirty-three, giggle spree!",
+  34: "Number thirty-four, dino roar!",
+  35: "Number thirty-five, buzzing hive!",
+  36: "Number thirty-six, pogo sticks!",
+  37: "Number thirty-seven, lucky heaven!",
+  38: "Number thirty-eight, giggle great!",
+  39: "Number thirty-nine, silly time!",
+  40: "Number forty, naughty sporty!",
+
+  41: "Number forty-one, blast off fun!",
+  42: "Number forty-two, moo cow zoo!",
+  43: "Number forty-three, bend your knee!",
+  44: "Number forty-four, wiggle more!",
+  45: "Number forty-five, stay alive!",
+  46: "Number forty-six, wizard tricks!",
+  47: "Number forty-seven, giggle heaven!",
+  48: "Number forty-eight, celebrate!",
+  49: "Number forty-nine, Minecraft mine!",
+  50: "Number fifty, shout it nifty!",
+
+  51: "Number fifty-one, silly sun!",
+  52: "Number fifty-two, funny shoe!",
+  53: "Number fifty-three, jump with me!",
+  54: "Number fifty-four, wiggle roar!",
+  55: "Number fifty-five, buzz alive!",
+  56: "Number fifty-six, sneaky tricks!",
+  57: "Number fifty-seven, silly heaven!",
+  58: "Number fifty-eight, gaming great!",
+  59: "Number fifty-nine, silly slime!",
+  60: "Number sixty, spin it nifty!",
+
+  61: "Number sixty-one, giggle fun!",
+  62: "Number sixty-two, choo-choo choo!",
+  63: "Number sixty-three, tickle spree!",
+  64: "Number sixty-four, wiggle roar!",
+  65: "Number sixty-five, jump and jive!",
+  66: "Number sixty-six, clicky sticks!",
+  67: "Number sixty-seven, jump to heaven!",
+
+  68: "Number sixty-eight, wobble skate!",
+  69: "Number sixty-nine, silly time!",
+  70: "Number seventy, wiggle plenty!",
+
+  71: "Number seventy-one, race and run!",
+  72: "Number seventy-two, funny shoe!",
+  73: "Number seventy-three, buzzy bee!",
+  74: "Number seventy-four, dino roar!",
+  75: "Number seventy-five, jive alive!",
+  76: "Number seventy-six, pogo sticks!",
+  77: "Number seventy-seven, double heaven!",
+  78: "Number seventy-eight, feeling great!",
+  79: "Number seventy-nine, silly slime!",
+  80: "Number eighty, shout it weighty!",
+
+  81: "Number eighty-one, job well done!",
+  82: "Number eighty-two, peekaboo!",
+  83: "Number eighty-three, dance with me!",
+  84: "Number eighty-four, wiggle more!",
+  85: "Number eighty-five, stay alive!",
+  86: "Number eighty-six, party tricks!",
+  87: "Number eighty-seven, silly heaven!",
+  88: "Number eighty-eight, two snowmen great!",
+  89: "Number eighty-nine, almost time!",
+  90: "Number ninety, woohoo plenty!"
+};
+
+
+        let availableNumbers = [];
+        let calledNumbers = [];
+        let isAutoMode = true;
+        let isRunning = false;
+        let interval = null;
+        let countdown = null;
+        let timeRemaining = 0;
+        let voiceEnabled = true;
+
+        const autoBtn = document.getElementById('autoBtn');
+        const manualBtn = document.getElementById('manualBtn');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const intervalInput = document.getElementById('intervalInput');
+        const timerControl = document.getElementById('timerControl');
+        const numberContent = document.getElementById('numberContent');
+        const numbersGrid = document.getElementById('numbersGrid');
+        const calledCount = document.getElementById('calledCount');
+        const countdownDisplay = document.getElementById('countdown');
+
+        // Speech synthesis setup
+        const synth = window.speechSynthesis;
+
+        function speak(text) {
+            if (!voiceEnabled) return;
+            
+            // Cancel any ongoing speech
+            synth.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.1; // Energetic pace
+            utterance.pitch = 1.5; // Higher pitch for kid-friendly sound
+            utterance.volume = 1;
+            
+            // Try to use a female voice if available (usually sounds more kid-friendly)
+            const voices = synth.getVoices();
+            const femaleVoice = voices.find(voice => 
+                voice.name.includes('Female') || 
+                voice.name.includes('female') ||
+                voice.name.includes('Google UK English Female') ||
+                voice.name.includes('Samantha') ||
+                voice.name.includes('Victoria') ||
+                voice.name.includes('Karen')
+            );
+            
+            if (femaleVoice) {
+                utterance.voice = femaleVoice;
+            }
+            
+            synth.speak(utterance);
+        }
+
+        function initGame() {
+            availableNumbers = Array.from({length: 90}, (_, i) => i + 1);
+            calledNumbers = [];
+            updateCalledNumbers();
+        }
+
+        function callNumber() {
+            if (availableNumbers.length === 0) {
+                stopGame();
+                numberContent.innerHTML = '<div class="waiting-message">All Numbers Called! 🎊</div>';
+                speak("All numbers have been called!");
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+            const number = availableNumbers.splice(randomIndex, 1)[0];
+            calledNumbers.push(number);
+
+            const name = bingoNames[number];
+            numberContent.innerHTML = `
+                <div class="current-number">${number}</div>
+                <div class="number-name">${name}</div>
+            `;
+
+            // Call out the number with its funny name
+            speak(`${number}, ${name}`);
+
+            updateCalledNumbers();
+        }
+
+        function updateCalledNumbers() {
+            calledCount.textContent = calledNumbers.length;
+            numbersGrid.innerHTML = calledNumbers
+                .sort((a, b) => b - a)
+                .map(num => `<div class="number-chip">${num}</div>`)
+                .join('');
+        }
+
+        function startCountdown() {
+            timeRemaining = parseInt(intervalInput.value);
+            updateCountdownDisplay();
+            
+            countdown = setInterval(() => {
+                timeRemaining--;
+                updateCountdownDisplay();
+                if (timeRemaining <= 0) {
+                    timeRemaining = parseInt(intervalInput.value);
+                }
+            }, 1000);
+        }
+
+        function updateCountdownDisplay() {
+            if (isAutoMode && isRunning) {
+                countdownDisplay.textContent = `Next number in ${timeRemaining} second${timeRemaining !== 1 ? 's' : ''}...`;
+            } else {
+                countdownDisplay.textContent = '';
+            }
+        }
+
+        function startGame() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            startBtn.textContent = 'Stop Game';
+            startBtn.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%)';
+
+            if (calledNumbers.length === 0) {
+                callNumber();
+            }
+
+            if (isAutoMode) {
+                const intervalSeconds = parseInt(intervalInput.value) * 1000;
+                interval = setInterval(callNumber, intervalSeconds);
+                startCountdown();
+            }
+        }
+
+        function stopGame() {
+            isRunning = false;
+            startBtn.textContent = 'Start Game';
+            startBtn.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+            
+            if (interval) {
+                clearInterval(interval);
+                interval = null;
+            }
+            if (countdown) {
+                clearInterval(countdown);
+                countdown = null;
+            }
+            countdownDisplay.textContent = '';
+        }
+
+        function resetGame() {
+            stopGame();
+            initGame();
+            numberContent.innerHTML = '<div class="waiting-message">Press Start to Begin!</div>';
+        }
+
+        autoBtn.addEventListener('click', () => {
+            if (isRunning) return;
+            isAutoMode = true;
+            autoBtn.classList.add('active-mode');
+            manualBtn.classList.remove('active-mode');
+            timerControl.style.display = 'flex';
+        });
+
+        manualBtn.addEventListener('click', () => {
+            if (isRunning) return;
+            isAutoMode = false;
+            manualBtn.classList.add('active-mode');
+            autoBtn.classList.remove('active-mode');
+            timerControl.style.display = 'none';
+            if (countdown) {
+                clearInterval(countdown);
+                countdown = null;
+            }
+            countdownDisplay.textContent = '';
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (isRunning) {
+                stopGame();
+            } else {
+                startGame();
+            }
+        });
+
+        resetBtn.addEventListener('click', resetGame);
+
+        voiceBtn.addEventListener('click', () => {
+            voiceEnabled = !voiceEnabled;
+            if (voiceEnabled) {
+                voiceBtn.textContent = '🔊 Voice On';
+                voiceBtn.classList.add('active-mode');
+            } else {
+                voiceBtn.textContent = '🔇 Voice Off';
+                voiceBtn.classList.remove('active-mode');
+                synth.cancel(); // Stop any ongoing speech
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !isAutoMode && isRunning) {
+                e.preventDefault();
+                callNumber();
+            }
+        });
+
+        intervalInput.addEventListener('change', () => {
+            if (isRunning && isAutoMode) {
+                stopGame();
+                startGame();
+            }
+        });
+
+        // Load voices on page load
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = () => {
+                synth.getVoices();
+            };
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
